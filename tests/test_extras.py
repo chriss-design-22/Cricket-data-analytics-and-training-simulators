@@ -27,15 +27,18 @@ def fake_fetch(url, params=None, data=None):
                  "article": {"value": "https://en.wikipedia.org/wiki/Test_Player"}},
             ]
         else:
-            rows = [{"item": {"value": "http://www.wikidata.org/entity/Q9"}, "countryLabel": {"value": "India"}}]
+            rows = [{"item": {"value": "http://www.wikidata.org/entity/Q9"}, "countryLabel": {"value": "India"},
+                     "coord": {"value": "Point(72.83 18.94)"}}]
         return json.dumps({"results": {"bindings": rows}}).encode()
     if url == extras.WIKI_API and params.get("prop") == "revisions":
         page = {"title": "Test Player", "revisions": [{"slots": {"main": {"content": WIKITEXT}}}]}
         return json.dumps({"query": {"pages": [page]}}).encode()
     if url == extras.WIKI_API:
-        if "Wankhede" in params["gsrsearch"]:
-            page = {"title": "Wankhede Stadium", "coordinates": [{"lat": 18.94, "lon": 72.83}],
-                    "pageprops": {"wikibase_item": "Q9"}}
+        if "Wankhede" in params["gsrsearch"]:  # no coordinates on Wikipedia: Wikidata fills them
+            page = {"title": "Wankhede Stadium", "pageprops": {"wikibase_item": "Q9"}}
+        elif "Barsapara" in params["gsrsearch"]:  # renamed ground, matched through its description
+            page = {"title": "Assam Cricket Association Stadium", "pageprops": {"wikibase_item": "Q9"},
+                    "description": "Cricket stadium in Guwahati, India"}
         else:
             page = {"title": "Some Other Place", "coordinates": [{"lat": 1, "lon": 1}],
                     "pageprops": {"wikibase_item": "Q9"}}
@@ -80,10 +83,16 @@ def test_player_profiles():
 
 
 def test_venues_weather_and_manual(tmp_path: Path):
-    venues = pd.DataFrame({"venue": ["Wankhede Stadium, Mumbai", "Tiny Ground"], "city": ["Mumbai", "Nowhere"]})
+    venues = pd.DataFrame({
+        "venue": ["Wankhede Stadium, Mumbai", "Tiny Ground", "Barsapara Cricket Stadium, Guwahati"],
+        "city": ["Mumbai", "Nowhere", "Guwahati"],
+    })
     places = extras.venue_places(venues, fake_fetch)
     p = places.set_index("venue")
     assert p.loc["Wankhede Stadium, Mumbai", "country"] == "India"
+    assert p.loc["Wankhede Stadium, Mumbai", "latitude"] == 18.94
+    assert p.loc["Wankhede Stadium, Mumbai", "check"] == "ok"
+    assert p.loc["Barsapara Cricket Stadium, Guwahati", "check"] == "ok"
     assert p.loc["Tiny Ground", "check"] == "please check match"
     assert pd.isna(p.loc["Tiny Ground", "latitude"])
 

@@ -40,7 +40,7 @@ Fetch = Callable[[str, "dict | None", "dict | None"], bytes]
 
 
 # --------------------------------------------------------------------------- network
-def http_fetch(url: str, params: dict | None = None, data: dict | None = None, retries: int = 4) -> bytes:
+def http_fetch(url: str, params: dict | None = None, data: dict | None = None, retries: int = 6) -> bytes:
     """GET (or POST when ``data`` is given) with retries and a polite pause."""
     if params:
         url = f"{url}?{urllib.parse.urlencode(params)}"
@@ -53,7 +53,11 @@ def http_fetch(url: str, params: dict | None = None, data: dict | None = None, r
                 return resp.read()
         except Exception as exc:  # noqa: BLE001 - network errors of every kind are retried
             last = exc
-            time.sleep(2 * (attempt + 1) ** 2)
+            wait = 5 * (attempt + 1) ** 2
+            retry_after = getattr(getattr(exc, "headers", None), "get", lambda _k: None)("Retry-After")
+            if retry_after and str(retry_after).isdigit():
+                wait = max(wait, int(retry_after))
+            time.sleep(min(wait, 120))
     raise RuntimeError(f"Could not fetch {url[:120]}: {last}")
 
 
@@ -216,16 +220,22 @@ def player_profiles(players: pd.DataFrame, fetch: Fetch, register: pd.DataFrame 
 
     titles = sorted({d["wikipedia_title"] for d in wd.values() if d.get("wikipedia_title")})
     boxes: dict[str, dict] = {}
-    for batch in _chunks(titles, 50):
-        raw = fetch(
-            WIKI_API,
-            {
-                "action": "query", "prop": "revisions", "rvprop": "content", "rvslots": "main",
-                "titles": "|".join(batch), "redirects": 1, "format": "json", "formatversion": 2,
-            },
-            None,
-        )
-        data = json.loads(raw).get("query", {})
+    for batch in _chunks(titles, 20):
+        try:
+            raw = fetch(
+                WIKI_API,
+                {
+                    "action": "query", "prop": "revisions", "rvprop": "content", "rvslots": "main",
+                    "titles": "|".join(batch), "redirects": 1, "format": "json", "formatversion": 2,
+                    "maxlag": 5,
+                },
+                None,
+            )
+            data = json.loads(raw).get("query", {})
+        except Exception as exc:  # noqa: BLE001 - keep what we have, skip this batch
+            print(f"wikipedia batch skipped ({batch[0]}...): {exc}")
+            time.sleep(10)
+            continue
         renamed = {r["to"]: r["from"] for r in data.get("normalized", []) + data.get("redirects", [])}
         for page in data.get("pages", []):
             revs = page.get("revisions")
@@ -235,7 +245,7 @@ def player_profiles(players: pd.DataFrame, fetch: Fetch, register: pd.DataFrame 
             while title in renamed:
                 title = renamed.pop(title)
             boxes[title] = infobox_fields(revs[0]["slots"]["main"]["content"])
-        time.sleep(0.5)
+        time.sleep(1.5)
 
     rows = []
     for cid in out["cricinfo_id"]:
@@ -287,7 +297,7 @@ def venue_places(venues: pd.DataFrame, fetch: Fetch) -> pd.DataFrame:
                     WIKI_API,
                     {
                         "action": "query", "generator": "search", "gsrsearch": " ".join(query.split()),
-                        "gsrlimit": 1, "prop": "coordinates|pageprops", "ppprop": "wikibase_item",
+                        "gsrlimit": 1, "prop": "coordinates|pageprops|description", "ppprop": "wikibase_item",
                         "format": "json", "formatversion": 2,
                     },
                     None,
@@ -301,27 +311,44 @@ def venue_places(venues: pd.DataFrame, fetch: Fetch) -> pd.DataFrame:
                 if p.get("coordinates"):
                     row["latitude"] = p["coordinates"][0]["lat"]
                     row["longitude"] = p["coordinates"][0]["lon"]
-                matched = bool(_words(short) & _words(p["title"])) or not _words(short)
+                desc = (p.get("description") or "").lower()
+                about_ground = any(w in desc for w in ("cricket", "stadium", "ground", "sports"))
+                matched = (
+                    bool(_words(short) & _words(p["title"]))
+                    or not _words(short)
+                    or bool(city and city.lower() in desc and about_ground)
+                )
                 row["check"] = "ok" if matched else "please check match"
                 if matched and row["latitude"] is None:
                     row["check"] = "no map position"
         except Exception as exc:  # noqa: BLE001
             row["check"] = f"error: {exc}"[:120]
         rows.append(row)
-        time.sleep(0.3)
+        time.sleep(1)
     out = pd.DataFrame(rows)
 
     qids = sorted({q for q in out["wikidata_id"].dropna()})
     country: dict[str, str] = {}
+    coords: dict[str, tuple[float, float]] = {}
     for batch in _chunks(qids, 200):
         values = " ".join(f"wd:{q}" for q in batch)
         q = (
-            f"SELECT ?item ?countryLabel WHERE {{ VALUES ?item {{ {values} }} ?item wdt:P17 ?country . "
+            f"SELECT ?item ?countryLabel ?coord WHERE {{ VALUES ?item {{ {values} }} "
+            "OPTIONAL { ?item wdt:P17 ?country } OPTIONAL { ?item wdt:P625 ?coord } "
             'SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }'
         )
         for r in sparql(q, fetch):
-            country.setdefault(r["item"].rsplit("/", 1)[-1], r["countryLabel"])
+            qid = r["item"].rsplit("/", 1)[-1]
+            if r.get("countryLabel") and not re.fullmatch(r"Q\d+", r["countryLabel"]):
+                country.setdefault(qid, r["countryLabel"])
+            m = re.match(r"Point\(([-\d.]+) ([-\d.]+)\)", r.get("coord", ""))
+            if m:
+                coords.setdefault(qid, (float(m.group(2)), float(m.group(1))))
     out["country"] = out["wikidata_id"].map(country)
+    missing = out["latitude"].isna() & out["wikidata_id"].isin(coords.keys())
+    out.loc[missing, "latitude"] = out.loc[missing, "wikidata_id"].map(lambda q: coords[q][0])
+    out.loc[missing, "longitude"] = out.loc[missing, "wikidata_id"].map(lambda q: coords[q][1])
+    out.loc[missing & (out["check"] == "no map position"), "check"] = "ok"
     # A wrong match must not give a wrong position: blank it until someone checks.
     bad = out["check"] == "please check match"
     out.loc[bad, ["latitude", "longitude", "country"]] = None
