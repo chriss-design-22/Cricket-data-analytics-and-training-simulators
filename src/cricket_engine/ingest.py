@@ -34,11 +34,6 @@ def iter_match_files(src: str | Path) -> Iterator[tuple[str, dict]]:
         raise FileNotFoundError(f"Expected a Cricsheet .zip or a folder of .json files: {src}")
 
 
-def _season_year(season: str | int) -> int:
-    """Cricsheet seasons look like ``2023`` or ``2007/08``. Use the first year."""
-    return int(str(season).split("/")[0])
-
-
 def _result(info: dict) -> tuple[str | None, str]:
     """Return ``(winner, result)``. ``result`` is win, tie, draw or no result."""
     outcome = info.get("outcome", {})
@@ -68,7 +63,8 @@ def parse_match(match_id: str, data: dict) -> tuple[dict, list[dict], dict[str, 
     match_row = {
         "match_id": match_id,
         "date": info["dates"][0],
-        "season": _season_year(info["season"]),
+        "season": str(info["season"]),  # as Cricsheet labels it: "2024" or "2007/08"
+        "year": int(info["dates"][0][:4]),  # calendar year the match started
         "match_type": info.get("match_type"),
         "gender": info.get("gender"),
         "team_type": info.get("team_type"),

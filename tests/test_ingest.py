@@ -27,14 +27,16 @@ def test_match_row_fields():
     assert m["win_by_wickets"] == 9
     assert m["innings1_runs"] == 18
     assert m["innings2_runs"] == 19
-    assert m["season"] == 2024
+    assert m["season"] == "2024"
+    assert m["year"] == 2024
     assert m["date"] == "2024-04-01"
 
 
 def test_split_season_and_no_result():
     matches, deliveries, _ = tables()
     m = matches.set_index("match_id").loc["synthetic_no_result_dls"]
-    assert m["season"] == 2007
+    assert m["season"] == "2007/08"
+    assert m["year"] == 2007
     assert pd.isna(m["winner"])
     d = deliveries[deliveries["match_id"] == "synthetic_no_result_dls"]
     assert d["batting_team_won"].isna().all()

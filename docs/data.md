@@ -29,7 +29,8 @@ Plus `SUMMARY.md` (match counts by season and format) and this dictionary.
 |---|---|
 | match_id | Cricsheet match number. Links to the deliveries table. |
 | date | First day of the match, YYYY-MM-DD |
-| season | Season start year (2007/08 becomes 2007) |
+| season | Season as Cricsheet labels it, e.g. 2024 or 2007/08 (IPL 2008 is labelled 2007/08) |
+| year | Calendar year the match started, e.g. 2008 |
 | match_type | T20, ODI, Test, IT20, ODM, MDM |
 | gender | male or female |
 | team_type | international or club |
