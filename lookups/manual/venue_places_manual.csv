@@ -1,0 +1,2 @@
+# Fix or fill a ground's country and map position. venue must match the clean venue name in the matches table.
+venue,city,country,latitude,longitude,note

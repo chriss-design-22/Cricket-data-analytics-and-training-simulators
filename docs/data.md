@@ -139,9 +139,51 @@ The "before" columns show the scoreboard just before the ball, which is what win
 | three_plus_wkts, five_plus_wkts | Innings with 3+ and 5+ wickets |
 | powerplay_ / middle_ / death_ balls, runs, wickets, economy | Phase splits |
 
+## extras.zip: data from other free sources
+
+One extra zip, shared by all datasets. Licences and credit lines are in its `SOURCES.md`.
+Join it to the tables above with `player_id`, `venue` or `match_id`.
+
+**player_profiles** (Wikidata + Wikipedia, matched through the Cricsheet register)
+
+| Column | Meaning |
+|---|---|
+| player_id, name | Same as the players table |
+| cricinfo_id, wikidata_id, wikipedia_title | Where the details came from |
+| date_of_birth | YYYY-MM-DD |
+| country | Country the player represents |
+| batting_hand | right or left |
+| batting_style, bowling_style, role | As written on Wikipedia (e.g. "Right-arm off break") |
+| bowling_type | pace or spin |
+| role_group | batter, bowler, all-rounder or wicket-keeper |
+| source | wikidata/wikipedia, manual, or empty when nothing was found |
+
+**venue_places**: venue, city, country, latitude, longitude, wikipedia_title, check ("ok", or "please check match" when the page found may be the wrong ground; its position is then left blank).
+
+**match_weather** (NASA POWER, IPL, WPL and SMAT; first day of the match, local time)
+
+| Column | Meaning |
+|---|---|
+| match_id, date, venue | Join keys |
+| afternoon_temp_c, afternoon_humidity_pct | Average 2 PM to 6 PM |
+| evening_temp_c, evening_humidity_pct, evening_dew_point_c, evening_wind_ms | Average 7 PM to 11 PM |
+| rain_mm_day | Rain over the whole day |
+| dew_risk_evening | high, medium or low: our rule of thumb from temperature, dew point and humidity |
+
+Weather is a model estimate for an area of about 50 km, not a reading at the ground.
+
+**Hand-written files** (edit them on GitHub in `lookups/manual/`; the next build picks them up)
+
+| File | What it holds |
+|---|---|
+| ipl_auction.csv | Player, team, base and sold price (in ₹ lakh and as text) per auction. Has 2026 so far |
+| player_availability.csv | Players withdrawn (injury, national board, personal), replacement and fee. Has 2026 so far |
+| pitch_notes.csv | Pitch notes per match, in our own words. Empty template |
+| players_manual.csv, venue_places_manual.csv | Fixes. Anything typed here replaces the automatic value |
+
 ## Known gaps
 
-- No player roles, batting hand or bowling style: Cricsheet does not include them.
+- Player roles, batting hand and bowling style come from Wikipedia (extras.zip), so players without a Wikipedia page have none.
 - No Ranji Trophy, Vijay Hazare or other Indian domestic first-class or one-day events: Cricsheet does not cover them.
 
 - Cricsheet withholds matches involving Afghanistan (see cricsheet.org for why).

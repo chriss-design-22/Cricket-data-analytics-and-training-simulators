@@ -1,0 +1,2 @@
+# Fix or fill a player's details. player_id is the Cricsheet ID (see players table). Leave a cell blank to keep the automatic value.
+player_id,name,date_of_birth,country,batting_hand,batting_style,bowling_style,bowling_type,role,role_group,note
