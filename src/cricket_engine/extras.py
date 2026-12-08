@@ -205,9 +205,11 @@ def player_profiles(players: pd.DataFrame, fetch: Fetch, register: pd.DataFrame 
         }}"""
         for r in sparql(q, fetch):
             d = wd.setdefault(r["cid"], {"wikidata_id": r["item"].rsplit("/", 1)[-1]})
+            for key, val in (("wd_sport_countries", r.get("countryLabel")), ("wd_citizenships", r.get("citizenLabel"))):
+                if val:
+                    d.setdefault(key, set()).add(val)
             for key, val in (
                 ("wd_dob", (r.get("dob") or "")[:10] or None),
-                ("wd_country", r.get("countryLabel") or r.get("citizenLabel")),
                 ("wd_hand", r.get("handLabel")),
                 ("wd_role", r.get("posLabel")),
             ):
@@ -259,7 +261,9 @@ def player_profiles(players: pd.DataFrame, fetch: Fetch, register: pd.DataFrame 
                 "wikidata_id": d.get("wikidata_id"),
                 "wikipedia_title": d.get("wikipedia_title"),
                 "date_of_birth": d.get("wd_dob") or parse_birth_date(box.get("birth_date", "")),
-                "country": d.get("wd_country") or _clean_or_none(box.get("country")),
+                # every country the player is listed as playing for; citizenship only if none
+                "country": "; ".join(sorted(d.get("wd_sport_countries") or d.get("wd_citizenships") or []))
+                or _clean_or_none(box.get("country")),
                 "batting_hand": batting_hand(bat) or batting_hand(d.get("wd_hand")),
                 "batting_style": bat,
                 "bowling_style": bowl,

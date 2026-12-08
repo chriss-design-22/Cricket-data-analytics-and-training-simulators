@@ -151,7 +151,7 @@ Join it to the tables above with `player_id`, `venue` or `match_id`.
 | player_id, name | Same as the players table |
 | cricinfo_id, wikidata_id, wikipedia_title | Where the details came from |
 | date_of_birth | YYYY-MM-DD |
-| country | Country the player represents |
+| country | Country the player is listed as playing for (several are joined with "; ") |
 | batting_hand | right or left |
 | batting_style, bowling_style, role | As written on Wikipedia (e.g. "Right-arm off break") |
 | bowling_type | pace or spin |
