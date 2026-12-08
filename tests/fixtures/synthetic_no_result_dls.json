@@ -1,0 +1,35 @@
+{
+  "meta": {"data_version": "1.1.0", "created": "2026-12-08", "revision": 1},
+  "info": {
+    "balls_per_over": 6,
+    "dates": ["2007-12-01", "2007-12-02"],
+    "gender": "female",
+    "match_type": "ODI",
+    "outcome": {"result": "no result"},
+    "overs": 50,
+    "season": "2007/08",
+    "team_type": "international",
+    "teams": ["Team C", "Team D"],
+    "toss": {"decision": "field", "winner": "Team D"},
+    "venue": "Rainy Ground"
+  },
+  "innings": [
+    {
+      "team": "Team C",
+      "overs": [
+        {"over": 0, "deliveries": [
+          {"batter": "C1", "bowler": "D1", "non_striker": "C2", "runs": {"batter": 1, "extras": 0, "total": 1}}
+        ]}
+      ]
+    },
+    {
+      "team": "Team D",
+      "target": {"overs": 17.3, "runs": 90},
+      "overs": [
+        {"over": 0, "deliveries": [
+          {"batter": "D2", "bowler": "C3", "non_striker": "D3", "runs": {"batter": 2, "extras": 0, "total": 2}}
+        ]}
+      ]
+    }
+  ]
+}

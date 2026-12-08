@@ -1,0 +1,63 @@
+# Downloads Cricsheet data, builds clean tables and publishes them as a
+# GitHub Release called "data-latest". No coding needed:
+#   Actions tab -> "Build cricket data" -> "Run workflow".
+# It also runs by itself every Monday at 6:00 AM India time.
+name: Build cricket data
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 0 * * 1" # Monday 00:30 UTC = 6:00 AM IST
+
+permissions:
+  contents: write # needed to publish the release
+
+concurrency:
+  group: build-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install .
+
+      - name: Download and build each dataset
+        run: |
+          set -euo pipefail
+          mkdir -p raw out release
+          echo "# Cricket data build ($(date -u +%Y-%m-%d))" >> "$GITHUB_STEP_SUMMARY"
+          grep -vE '^\s*(#|$)' datasets.txt | while read -r name zip; do
+            echo "::group::$name ($zip)"
+            curl -fsSL --retry 3 "https://cricsheet.org/downloads/$zip" -o "raw/$zip"
+            python -m cricket_engine.cli build --src "raw/$zip" --out "out/$name" --name "$name"
+            cp docs/data.md "out/$name/DATA_DICTIONARY.md"
+            unzip -p "raw/$zip" LICENSE.txt > "out/$name/CRICSHEET_LICENSE.txt" 2>/dev/null || rm -f "out/$name/CRICSHEET_LICENSE.txt"
+            (cd out && zip -qr "../release/$name.zip" "$name")
+            head -n 8 "out/$name/SUMMARY.md" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "::endgroup::"
+          done
+          ls -lh release
+
+      - name: Publish release "data-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          notes="Built $(date -u +'%Y-%m-%d %H:%M') UTC from Cricsheet (https://cricsheet.org). Licence: ODC-By 1.0, credit Cricsheet when you use this data. Each zip has CSV and Parquet tables, SUMMARY.md and DATA_DICTIONARY.md."
+          if gh release view data-latest >/dev/null 2>&1; then
+            gh release edit data-latest --notes "$notes"
+          else
+            gh release create data-latest --title "Cricket data (latest)" --notes "$notes" --latest
+          fi
+          gh release upload data-latest release/*.zip --clobber

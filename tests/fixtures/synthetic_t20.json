@@ -1,0 +1,64 @@
+{
+  "meta": {"data_version": "1.1.0", "created": "2026-12-08", "revision": 1},
+  "info": {
+    "balls_per_over": 6,
+    "city": "Testville",
+    "dates": ["2024-04-01"],
+    "event": {"name": "Synthetic League", "match_number": 1},
+    "gender": "male",
+    "match_type": "T20",
+    "outcome": {"winner": "Team B", "by": {"wickets": 9}},
+    "overs": 20,
+    "player_of_match": ["B Bat1"],
+    "players": {"Team A": ["A Bat1", "A Bat2", "A Bat3", "A Bowl1"], "Team B": ["B Bat1", "B Bat2", "B Bowl1"]},
+    "registry": {"people": {"A Bat1": "a1", "A Bat2": "a2", "A Bat3": "a3", "A Bowl1": "a4", "B Bat1": "b1", "B Bat2": "b2", "B Bowl1": "b3"}},
+    "season": "2024",
+    "team_type": "club",
+    "teams": ["Team A", "Team B"],
+    "toss": {"decision": "bat", "winner": "Team A"},
+    "venue": "Synthetic Stadium"
+  },
+  "innings": [
+    {
+      "team": "Team A",
+      "overs": [
+        {
+          "over": 0,
+          "deliveries": [
+            {"batter": "A Bat1", "bowler": "B Bowl1", "non_striker": "A Bat2", "runs": {"batter": 4, "extras": 0, "total": 4}},
+            {"batter": "A Bat1", "bowler": "B Bowl1", "non_striker": "A Bat2", "extras": {"wides": 1}, "runs": {"batter": 0, "extras": 1, "total": 1}},
+            {"batter": "A Bat1", "bowler": "B Bowl1", "non_striker": "A Bat2", "runs": {"batter": 0, "extras": 0, "total": 0},
+             "wickets": [{"kind": "caught", "player_out": "A Bat1", "fielders": [{"name": "B Bat2"}]}]},
+            {"batter": "A Bat3", "bowler": "B Bowl1", "non_striker": "A Bat2", "extras": {"noballs": 1}, "runs": {"batter": 6, "extras": 1, "total": 7}},
+            {"batter": "A Bat3", "bowler": "B Bowl1", "non_striker": "A Bat2", "runs": {"batter": 0, "extras": 0, "total": 0},
+             "review": {"by": "Team B", "umpire": "Umpire X", "batter": "A Bat3", "decision": "struck down"}},
+            {"batter": "A Bat3", "bowler": "B Bowl1", "non_striker": "A Bat2", "runs": {"batter": 0, "extras": 0, "total": 0},
+             "wickets": [{"kind": "retired hurt", "player_out": "A Bat3"}]}
+          ]
+        },
+        {
+          "over": 1,
+          "deliveries": [
+            {"batter": "A Bat2", "bowler": "B Bat1", "non_striker": "A Bat1", "extras": {"legbyes": 2}, "runs": {"batter": 0, "extras": 2, "total": 2}},
+            {"batter": "A Bat2", "bowler": "B Bat1", "non_striker": "A Bat1", "runs": {"batter": 4, "extras": 0, "total": 4, "non_boundary": true}}
+          ]
+        }
+      ]
+    },
+    {
+      "team": "Team B",
+      "target": {"overs": 20, "runs": 19},
+      "overs": [
+        {
+          "over": 0,
+          "deliveries": [
+            {"batter": "B Bat1", "bowler": "A Bowl1", "non_striker": "B Bat2", "runs": {"batter": 6, "extras": 0, "total": 6}},
+            {"batter": "B Bat1", "bowler": "A Bowl1", "non_striker": "B Bat2", "runs": {"batter": 6, "extras": 0, "total": 6}},
+            {"batter": "B Bat1", "bowler": "A Bowl1", "non_striker": "B Bat2", "runs": {"batter": 6, "extras": 0, "total": 6}},
+            {"batter": "B Bat1", "bowler": "A Bowl1", "non_striker": "B Bat2", "runs": {"batter": 1, "extras": 0, "total": 1}}
+          ]
+        }
+      ]
+    }
+  ]
+}
