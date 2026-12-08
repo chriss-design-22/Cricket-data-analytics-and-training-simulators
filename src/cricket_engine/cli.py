@@ -13,7 +13,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from .ingest import ingest
+from .clean import clean_tables, load_lookups
+from .ingest import build_tables, iter_match_files, write_tables
+from .stats import player_tables
 
 
 def summarise(name: str, tables: dict[str, pd.DataFrame]) -> str:
@@ -26,6 +28,8 @@ def summarise(name: str, tables: dict[str, pd.DataFrame]) -> str:
         f"- Matches: {len(matches):,}",
         f"- Deliveries (balls): {len(deliveries):,}",
         f"- Players: {len(players):,}",
+        f"- Teams: {pd.concat([matches['team1'], matches['team2']]).nunique():,} (renamed franchises merged)",
+        f"- Grounds: {matches['venue'].nunique():,} (renamed grounds merged)",
         f"- Date range: {matches['date'].min()} to {matches['date'].max()}",
         "",
         "## Matches by format and gender",
@@ -48,7 +52,12 @@ def summarise(name: str, tables: dict[str, pd.DataFrame]) -> str:
 
 def cmd_build(args: argparse.Namespace) -> None:
     out = Path(args.out)
-    tables = ingest(args.src, out, csv=not args.no_csv)
+    matches, deliveries, players = build_tables(iter_match_files(args.src))
+    raw = {"matches": matches, "deliveries": deliveries, "players": players}
+    team_map, venues = load_lookups(args.lookups)
+    tables = clean_tables(raw, team_map, venues)
+    tables.update(player_tables(tables["deliveries"], tables["matches"]))
+    write_tables(tables, out, csv=not args.no_csv)
     name = args.name or out.name
     (out / "SUMMARY.md").write_text(summarise(name, tables), encoding="utf-8")
     m, d = len(tables["matches"]), len(tables["deliveries"])
@@ -63,6 +72,11 @@ def main(argv: list[str] | None = None) -> None:
     build.add_argument("--src", required=True, help="Cricsheet *_json.zip file or folder of .json files")
     build.add_argument("--out", required=True, help="Output folder")
     build.add_argument("--name", help="Dataset name for the summary (defaults to the folder name)")
+    build.add_argument(
+        "--lookups",
+        default="lookups" if Path("lookups").is_dir() else None,
+        help="Folder with teams.csv and venues.csv clean-up lists (default: ./lookups)",
+    )
     build.add_argument("--no-csv", action="store_true", help="Only write Parquet files")
     build.set_defaults(func=cmd_build)
 

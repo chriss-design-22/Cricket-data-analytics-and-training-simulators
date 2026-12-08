@@ -4,6 +4,7 @@
 # To add a dataset, add a line and save. To remove one, delete the line or put # in front.
 
 ipl     ipl_json.zip
+smat    sma_json.zip
 wpl     wpl_json.zip
 t20i    t20s_json.zip
 odi     odis_json.zip

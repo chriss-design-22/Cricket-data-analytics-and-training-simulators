@@ -11,17 +11,34 @@ Each zip in the repository's `data-latest` release is one dataset, listed in `da
 | Name | What it covers |
 |---|---|
 | ipl | Indian Premier League |
+| smat | Syed Mushtaq Ali Trophy (India domestic T20) |
 | wpl | Women's Premier League |
 | t20i | T20 internationals (men and women) |
 | odi | One-day internationals (men and women) |
 | test | Test matches (men and women) |
 
-Each zip holds the same three tables, in two formats:
+Each zip holds the same tables, in two formats:
 
 - `.csv.gz`: opens in Google Sheets, Excel or any AI tool (unzip first if needed).
 - `.parquet`: smaller and faster, for Python, DuckDB or data apps.
 
 Plus `SUMMARY.md` (match counts by season and format) and this dictionary.
+
+| Table | One row per |
+|---|---|
+| matches | match |
+| deliveries | ball bowled |
+| players | player |
+| batting_by_season | player, season (and format) |
+| bowling_by_season | player, season (and format) |
+| batting_career | player (and format) |
+| bowling_career | player (and format) |
+
+## What has been cleaned
+
+- **Teams:** renamed franchises use their current name everywhere (Delhi Daredevils is Delhi Capitals, Kings XI Punjab is Punjab Kings, Royal Challengers Bangalore is Royal Challengers Bengaluru). The name used at the time is kept in `team1_name_at_the_time` and `team2_name_at_the_time`.
+- **Grounds:** one name per ground (Feroz Shah Kotla is Arun Jaitley Stadium, Motera is Narendra Modi Stadium, Bangalore is Bengaluru, and so on). The original name is kept in `venue_name_at_the_time`. Every match has a city where one is known.
+- **Rules live in two editable files:** `lookups/teams.csv` and `lookups/venues.csv`. Add a row on GitHub to fix another name; the next build applies it.
 
 ## matches: one row per match
 
@@ -36,8 +53,10 @@ Plus `SUMMARY.md` (match counts by season and format) and this dictionary.
 | team_type | international or club |
 | event | Tournament name, e.g. Indian Premier League |
 | match_number, stage | Match number or stage (e.g. Final), when given |
-| venue, city | Ground and city |
-| team1, team2 | The two teams |
+| venue, city | Ground (one clean name per ground) and city |
+| venue_name_at_the_time | Ground name as recorded on the day |
+| team1, team2 | The two teams (current franchise names) |
+| team1_name_at_the_time, team2_name_at_the_time | Team names as used on the day |
 | toss_winner, toss_decision | Who won the toss and chose bat or field |
 | batting_first | Team that batted first |
 | result | win, tie, draw or no result |
@@ -75,6 +94,13 @@ The "before" columns show the scoreboard just before the ball, which is what win
 | wicket_kind, player_out, fielders | Dismissal details |
 | review_by, review_decision | DRS review on this ball, if any |
 | batting_team_won | True or False; empty when the match had no winner |
+| over_number | Over as fans count it (1 = first over) |
+| phase | powerplay, middle or death. T20: overs 1-6, 7-15, 16-20. ODI: 1-10, 11-40, 41-50. Empty in Tests. |
+| is_dot | Legal ball with no runs of any kind |
+| is_boundary | Four or six |
+| is_ball_faced | Counts as a ball faced by the batter (everything except wides) |
+| bowler_runs | Runs charged to the bowler (bat runs + wides + no-balls; byes and leg byes excluded) |
+| is_bowler_wicket | Wicket credited to the bowler (not run outs) |
 
 ## players: one row per player
 
@@ -83,7 +109,40 @@ The "before" columns show the scoreboard just before the ball, which is what win
 | player_id | Cricsheet register ID, stable even if a name is spelled differently |
 | name | Name as used in the data |
 
+## batting_by_season and batting_career
+
+| Column | Meaning |
+|---|---|
+| player, player_id | Name and stable ID |
+| team | Team they batted for most in that period |
+| match_type, gender, season | Grouping (career tables have no season) |
+| innings, runs, balls, fours, sixes, dots | Totals |
+| highest, fifties, hundreds | Best innings and milestone counts |
+| dismissals, not_outs | Times out and innings not out (retired hurt counts as not out) |
+| average | Runs per dismissal |
+| strike_rate | Runs per 100 balls |
+| dot_pct, boundary_pct | Share of balls faced that were dots or boundaries |
+| powerplay_ / middle_ / death_ runs, balls, strike_rate | Phase splits |
+
+## bowling_by_season and bowling_career
+
+| Column | Meaning |
+|---|---|
+| player, player_id, team | As above |
+| innings, balls, overs | Workload (overs shown as 23.4) |
+| runs_conceded | Runs charged to the bowler |
+| wickets | Bowler wickets (no run outs) |
+| economy | Runs per over |
+| average | Runs per wicket |
+| strike_rate | Balls per wicket |
+| dots, dot_pct, fours_conceded, sixes_conceded, wides, noballs | Detail |
+| three_plus_wkts, five_plus_wkts | Innings with 3+ and 5+ wickets |
+| powerplay_ / middle_ / death_ balls, runs, wickets, economy | Phase splits |
+
 ## Known gaps
+
+- No player roles, batting hand or bowling style: Cricsheet does not include them.
+- No Ranji Trophy, Vijay Hazare or other Indian domestic first-class or one-day events: Cricsheet does not cover them.
 
 - Cricsheet withholds matches involving Afghanistan (see cricsheet.org for why).
 - Some older matches are missing. Check a match exists before building content on it.
