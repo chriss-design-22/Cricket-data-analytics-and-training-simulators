@@ -64,6 +64,18 @@ def cmd_build(args: argparse.Namespace) -> None:
     print(f"{name}: {m:,} matches, {d:,} deliveries -> {out}")
 
 
+def cmd_extras(args: argparse.Namespace) -> None:
+    from .extras import build_extras
+
+    build_extras(
+        Path(args.data),
+        Path(args.out),
+        Path(args.lookups),
+        [d.strip() for d in args.weather.split(",") if d.strip()],
+        Path(args.previous_weather) if args.previous_weather else None,
+    )
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="cricket-engine")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -79,6 +91,14 @@ def main(argv: list[str] | None = None) -> None:
     )
     build.add_argument("--no-csv", action="store_true", help="Only write Parquet files")
     build.set_defaults(func=cmd_build)
+
+    extras = sub.add_parser("extras", help="Add player profiles, ground locations and weather from open sources")
+    extras.add_argument("--data", default="out", help="Folder holding the built dataset folders (default: out)")
+    extras.add_argument("--out", default="out/extras", help="Output folder (default: out/extras)")
+    extras.add_argument("--lookups", default="lookups", help="Folder with the manual/ files (default: lookups)")
+    extras.add_argument("--weather", default="ipl,wpl,smat", help="Datasets that get match weather (comma list)")
+    extras.add_argument("--previous-weather", help="match_weather.csv from the last build, so only new matches are fetched")
+    extras.set_defaults(func=cmd_extras)
 
     args = parser.parse_args(argv)
     args.func(args)

@@ -6,6 +6,11 @@ name: Build cricket data
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release to publish to (keep data-latest; use another name for a trial run)"
+        default: data-latest
+        required: false
   schedule:
     - cron: "30 0 * * 1" # Monday 00:30 UTC = 6:00 AM IST
 
@@ -19,7 +24,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
@@ -49,15 +54,37 @@ jobs:
           done
           ls -lh release
 
-      - name: Publish release "data-latest"
+      - name: Extras (player profiles, ground locations, weather, hand-written files)
+        continue-on-error: true # if an outside source is down, the Cricsheet data still publishes
+        timeout-minutes: 120
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag || 'data-latest' }}
+        run: |
+          set -euo pipefail
+          mkdir -p prev
+          # reuse last build's weather so only new matches are fetched
+          gh release download "$TAG" -p extras.zip -D prev 2>/dev/null && unzip -q -o prev/extras.zip -d prev || true
+          prev_weather=""
+          [ -f prev/extras/match_weather.csv ] && prev_weather="--previous-weather prev/extras/match_weather.csv"
+          python -m cricket_engine.cli extras --data out --out out/extras --weather ipl,wpl,smat $prev_weather
+          (cd out && zip -qr ../release/extras.zip extras)
+          echo "## extras" >> "$GITHUB_STEP_SUMMARY"
+          for f in out/extras/*.csv; do echo "- $(basename "$f"): $(($(wc -l < "$f") - 1)) rows" >> "$GITHUB_STEP_SUMMARY"; done
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag || 'data-latest' }}
         run: |
           set -euo pipefail
           notes="Built $(date -u +'%Y-%m-%d %H:%M') UTC from Cricsheet (https://cricsheet.org). Licence: ODC-By 1.0, credit Cricsheet when you use this data. Each zip has CSV and Parquet tables, SUMMARY.md and DATA_DICTIONARY.md."
-          if gh release view data-latest >/dev/null 2>&1; then
-            gh release edit data-latest --notes "$notes"
+          notes="$notes extras.zip adds player profiles (Wikidata/Wikipedia), ground locations, match weather (NASA POWER) and hand-written IPL auction and availability files; see its SOURCES.md for licences."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes "$notes"
+          elif [ "$TAG" = "data-latest" ]; then
+            gh release create "$TAG" --title "Cricket data (latest)" --notes "$notes" --latest
           else
-            gh release create data-latest --title "Cricket data (latest)" --notes "$notes" --latest
+            gh release create "$TAG" --title "Cricket data (trial: $TAG)" --notes "$notes" --prerelease
           fi
-          gh release upload data-latest release/*.zip --clobber
+          gh release upload "$TAG" release/*.zip --clobber
